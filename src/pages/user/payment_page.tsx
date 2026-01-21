@@ -12,7 +12,7 @@ import {
   PaymentErrorState,
 } from '../../components/payment';
 import { PricingDetailsSidebar } from '../../components/payment/pricing_details_sidebar';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 
 type PaymentMethod = 'stripe' | 'paypal' | null;
 
@@ -25,6 +25,7 @@ export const PaymentPage: React.FC = () => {
   const navigate = useNavigate();
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [showCancellationPolicy, setShowCancellationPolicy] = useState(false);
 
   const { data: paymentData, isLoading, error } = useQuery<{
     quoteId: string;
@@ -165,6 +166,49 @@ export const PaymentPage: React.FC = () => {
                 />
               )}
             </PaymentMethodSelector>
+          </div>
+
+          {/* Cancellation Policy */}
+          <div className="bg-[var(--color-bg-card)] rounded-lg border border-[var(--color-border)] p-6 shadow-lg">
+            <button
+              onClick={() => setShowCancellationPolicy(!showCancellationPolicy)}
+              className="w-full flex items-center justify-between text-left"
+            >
+              <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">
+                Cancellation Policy
+              </h3>
+              {showCancellationPolicy ? (
+                <ChevronUp className="w-5 h-5 text-[var(--color-text-secondary)]" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-[var(--color-text-secondary)]" />
+              )}
+            </button>
+            {showCancellationPolicy && (
+              <div className="mt-4 pt-4 border-t border-[var(--color-border)]">
+                <div className="bg-[var(--color-bg-secondary)] rounded-lg p-4 space-y-3 text-sm text-[var(--color-text-secondary)]">
+                  <p>
+                    Please review our cancellation policy before proceeding:
+                  </p>
+                  <ul className="list-disc list-inside space-y-2 ml-2">
+                    <li>
+                      Cancellations made at least 3 days before the trip date are eligible for a full refund.
+                    </li>
+                    <li>
+                      Cancellations made between 1-3 days before the trip date may be eligible for a partial refund, subject to review.
+                    </li>
+                    <li>
+                      Cancellations made less than 24 hours before the trip date are not eligible for a refund.
+                    </li>
+                    <li>
+                      All cancellation requests are subject to administrative review and approval.
+                    </li>
+                    <li>
+                      Refunds, if approved, will be processed within 5-7 business days to your original payment method.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Action Button */}

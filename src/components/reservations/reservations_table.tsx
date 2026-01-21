@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import { useEffect } from 'react';
 import { Pagination } from '../common/ui/pagination';
 import { ReservationsTableRow } from './reservations_table_row';
 import { ReservationsCard } from './reservations_card';
@@ -30,10 +31,22 @@ export const ReservationsTable: React.FC<ReservationsTableProps> = ({
 }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const reservationId = searchParams.get('reservationId') || undefined;
+  const paymentSuccess = searchParams.get('payment') === 'success';
 
   // Fetch reservation details if reservationId is provided
-  const { reservationDetails, isLoading: isLoadingDetails, error: detailsError } =
+  const { reservationDetails, isLoading: isLoadingDetails, error: detailsError, refetch } =
     useReservationDetails(reservationId || '');
+
+  // Auto-refetch reservation details after payment success
+  useEffect(() => {
+    if (paymentSuccess && reservationId && refetch) {
+      refetch();
+      // Remove payment=success from URL after refetch
+      const newParams = new URLSearchParams(searchParams);
+      newParams.delete('payment');
+      setSearchParams(newParams, { replace: true });
+    }
+  }, [paymentSuccess, reservationId, refetch, searchParams, setSearchParams]);
 
   // Handle row/card click
   const handleReservationClick = (reservation: ReservationListItem) => {
