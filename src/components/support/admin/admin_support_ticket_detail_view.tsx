@@ -15,6 +15,7 @@ import { useAppSelector } from '../../../store/hooks';
 import { ConfirmationModal } from '../../common/modals/confirmation_modal';
 import { CancelReservationModal } from '../../reservations/admin/modals/cancel_reservation_modal';
 import { useCancelReservation } from '../../../hooks/reservations/use_cancel_reservation';
+import { formatPrice } from '../../../utils/quote_formatters';
 
 interface AdminSupportTicketDetailViewProps {
   ticketDetails: GetTicketByIdResponse;
@@ -186,11 +187,30 @@ export const AdminSupportTicketDetailView: React.FC<AdminSupportTicketDetailView
         toast.error('Reservation cancelled successfully. Warning: Ticket status could not be updated automatically. Please update it manually.');
       }
 
+      // Build detailed cancellation message
+      let cancellationMessage = 'Reservation has been cancelled.\n\n';
+      cancellationMessage += `Cancellation Reason: ${reason}\n\n`;
+
+      // Add refund information if applicable
+      const hasRefund = result.refundStatus && result.refundStatus !== 'none';
+      if (hasRefund && result.refundedAmount) {
+        const currency = result.originalPricing?.currency || 'INR';
+        const formattedAmount = formatPrice(result.refundedAmount);
+        const refundStatusLabel = result.refundStatus === 'full' ? 'Full' : 'Partial';
+        
+        cancellationMessage += 'Refund Information:\n';
+        cancellationMessage += `- Status: ${refundStatusLabel} refund\n`;
+        cancellationMessage += `- Amount: ${formattedAmount} ${currency}\n`;
+        cancellationMessage += '- The refund will be processed to your original payment method within 5-10 business days.';
+      } else {
+        cancellationMessage += 'No refund was processed for this cancellation.';
+      }
+
       // Add admin message to ticket
       try {
         await addMessage({
           ticketId: ticketDetails.ticketId,
-          content: 'Reservation has been cancelled.',
+          content: cancellationMessage,
         });
       } catch (messageError) {
         // Message addition failed, but cancellation succeeded
