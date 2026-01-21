@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
     drivers: '/admin/drivers',
     driverStatistics: '/admin/drivers/statistics',
     changeDriverStatus: (id: string) => `/admin/drivers/${id}/status`,
+    driverEarnings: (id: string) => `/admin/drivers/${id}/earnings`,
     bookings: '/admin/bookings',
     buses: '/admin/buses',
     routes: '/admin/routes',

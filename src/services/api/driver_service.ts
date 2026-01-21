@@ -12,6 +12,8 @@ import type {
   UpdateDriverStatusResponse,
   DriverStatisticsRequest,
   DriverStatisticsResponse,
+  GetDriverEarningsRequest,
+  GetDriverEarningsResponse,
 } from '../../types/drivers/admin_driver';
 
 /**
@@ -130,6 +132,35 @@ export const driverService = {
       : `${API_ENDPOINTS.admin.drivers}/statistics`;
     
     const response = await grandlineAxiosClient.get<DriverStatisticsResponse>(url);
+    return response.data;
+  },
+
+  /**
+   * Get driver earnings (admin only)
+   * GET /api/v1/admin/drivers/:driverId/earnings?page=1&limit=20&startDate=...&endDate=...
+   */
+  getDriverEarnings: async (params: GetDriverEarningsRequest): Promise<GetDriverEarningsResponse> => {
+    const queryParams = new URLSearchParams();
+    
+    if (params.page) {
+      queryParams.append('page', String(params.page));
+    }
+    if (params.limit) {
+      queryParams.append('limit', String(params.limit));
+    }
+    if (params.startDate) {
+      queryParams.append('startDate', params.startDate);
+    }
+    if (params.endDate) {
+      queryParams.append('endDate', params.endDate);
+    }
+    
+    const queryString = queryParams.toString();
+    const url = queryString 
+      ? `${API_ENDPOINTS.admin.driverEarnings(params.driverId)}?${queryString}` 
+      : API_ENDPOINTS.admin.driverEarnings(params.driverId);
+    
+    const response = await grandlineAxiosClient.get<GetDriverEarningsResponse>(url);
     return response.data;
   },
 };

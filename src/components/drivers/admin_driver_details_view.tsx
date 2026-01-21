@@ -5,6 +5,7 @@ import { DriverBasicInfoSection } from './details/driver_basic_info_section';
 import { DriverStatusSection } from './details/driver_status_section';
 import { DriverOnboardingSection } from './details/driver_onboarding_section';
 import { DriverStatsSection } from './details/driver_stats_section';
+import { DriverEarningsSection } from './details/driver_earnings_section';
 import { AdminChatView } from '../chat/admin/admin_chat_view';
 import { useChatForDriver } from '../../hooks/chat/use_chat_for_driver';
 import { useUnreadCount } from '../../hooks/chat/use_unread_count';
@@ -108,13 +109,16 @@ export const AdminDriverDetailsView: React.FC<AdminDriverDetailsViewProps> = ({
             )}
           </div>
 
-          {/* Right Column: Status and Onboarding */}
+          {/* Right Column: Status, Onboarding, and Earnings */}
           <div className="flex flex-col gap-4">
             <div>
               <DriverStatusSection driverDetails={driverDetails} onStatusChange={onStatusChange} />
             </div>
             <div>
               <DriverOnboardingSection driverDetails={driverDetails} />
+            </div>
+            <div>
+              <DriverEarningsSection driverDetails={driverDetails} />
             </div>
           </div>
         </div>

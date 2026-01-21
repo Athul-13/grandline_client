@@ -225,3 +225,41 @@ export interface DriverStatisticsResponse {
   };
 }
 
+/**
+ * Get Driver Earnings Request
+ * GET /api/v1/admin/drivers/:driverId/earnings
+ */
+export interface GetDriverEarningsRequest {
+  driverId: string;
+  page?: number;
+  limit?: number;
+  startDate?: string; // ISO date string
+  endDate?: string; // ISO date string
+}
+
+/**
+ * Driver Earnings Item
+ * Individual earnings record with trip details
+ */
+export interface DriverEarningsItem {
+  paymentId: string;
+  reservationId: string;
+  amount: number;
+  createdAt: Date | string;
+  tripDetails: {
+    tripName?: string;
+    reservationDate: Date | string;
+    status: string;
+  };
+}
+
+/**
+ * Get Driver Earnings Response
+ * GET /api/v1/admin/drivers/:driverId/earnings
+ */
+export interface GetDriverEarningsResponse {
+  success: boolean;
+  earnings: DriverEarningsItem[];
+  pagination: PaginationMeta;
+}
+
