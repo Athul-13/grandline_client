@@ -392,6 +392,12 @@ export const Step3UserDetails: React.FC<Step3UserDetailsProps> = ({
         }}
         mode={passengerFormMode}
         passenger={editingPassengerIndex !== null ? passengers[editingPassengerIndex] : undefined}
+        existingPassengers={
+          // When editing, exclude the current passenger from duplicate check
+          editingPassengerIndex !== null
+            ? passengers.filter((_, index) => index !== editingPassengerIndex)
+            : passengers
+        }
         onSave={handleSavePassenger}
       />
 

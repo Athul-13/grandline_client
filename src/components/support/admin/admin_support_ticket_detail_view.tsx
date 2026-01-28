@@ -6,13 +6,16 @@ import { useAddMessage } from '../../../hooks/support/use_add_message';
 import { useUpdateTicketStatus } from '../../../hooks/support/use_update_ticket_status';
 import { useAssignTicketToAdmin } from '../../../hooks/support/use_assign_ticket_to_admin';
 import { TicketStatusBadge } from '../../support/ticket_status_badge';
-import { TicketStatus, ActorType, type TicketStatusType, type ActorTypeType, type GetTicketByIdResponse } from '../../../types/support/ticket';
+import { TicketStatus, ActorType, LinkedEntityType, type TicketStatusType, type ActorTypeType, type GetTicketByIdResponse } from '../../../types/support/ticket';
 import { formatDistanceToNow, format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { sanitizeErrorMessage } from '../../../utils/error_sanitizer';
 import { cn } from '../../../utils/cn';
 import { useAppSelector } from '../../../store/hooks';
 import { ConfirmationModal } from '../../common/modals/confirmation_modal';
+import { CancelReservationModal } from '../../reservations/admin/modals/cancel_reservation_modal';
+import { useCancelReservation } from '../../../hooks/reservations/use_cancel_reservation';
+import { formatPrice } from '../../../utils/quote_formatters';
 
 interface AdminSupportTicketDetailViewProps {
   ticketDetails: GetTicketByIdResponse;
@@ -36,6 +39,7 @@ export const AdminSupportTicketDetailView: React.FC<AdminSupportTicketDetailView
   const [showAssignConfirm, setShowAssignConfirm] = useState(false);
   const [showStatusConfirm, setShowStatusConfirm] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<TicketStatusType | null>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
   const limit = 50;
 
@@ -47,6 +51,7 @@ export const AdminSupportTicketDetailView: React.FC<AdminSupportTicketDetailView
   const { addMessage, isLoading: isSubmitting } = useAddMessage();
   const { mutateAsync: updateStatus, isPending: isUpdatingStatus } = useUpdateTicketStatus();
   const { mutateAsync: assignToAdmin, isPending: isAssigning } = useAssignTicketToAdmin();
+  const { cancelReservation, isLoading: isCancelling } = useCancelReservation();
 
   // Get first message (the issue) - messages are sorted oldest first (createdAt: 1)
   const firstMessage = messagesData?.messages && messagesData.messages.length > 0 
@@ -142,6 +147,90 @@ export const AdminSupportTicketDetailView: React.FC<AdminSupportTicketDetailView
 
   const allStatuses = Object.values(TicketStatus);
 
+  // Check if this is a cancellation request ticket
+  const isCancellationRequest = 
+    ticketDetails.linkedEntityType === LinkedEntityType.RESERVATION &&
+    ticketDetails.subject.toLowerCase().includes('cancellation request');
+
+  // Check if button should be shown (ticket not resolved/rejected)
+  const canShowCancelButton = 
+    isCancellationRequest &&
+    ticketDetails.status !== TicketStatus.RESOLVED &&
+    ticketDetails.status !== TicketStatus.REJECTED &&
+    ticketDetails.linkedEntityId;
+
+  const handleApproveCancellation = async (reason: string) => {
+    if (!ticketDetails.linkedEntityId) {
+      toast.error('Reservation ID not found');
+      return;
+    }
+
+    try {
+      // Cancel the reservation
+      const result = await cancelReservation(ticketDetails.linkedEntityId, { reason });
+      
+      if (!result) {
+        toast.error('Failed to cancel reservation');
+        return;
+      }
+
+      // Try to update ticket status to resolved
+      let statusUpdateSuccess = false;
+      try {
+        await updateStatus({
+          ticketId: ticketDetails.ticketId,
+          request: { status: TicketStatus.RESOLVED },
+        });
+        statusUpdateSuccess = true;
+      } catch {
+        // Status update failed, but cancellation succeeded
+        toast.error('Reservation cancelled successfully. Warning: Ticket status could not be updated automatically. Please update it manually.');
+      }
+
+      // Build detailed cancellation message
+      let cancellationMessage = 'Reservation has been cancelled.\n\n';
+      cancellationMessage += `Cancellation Reason: ${reason}\n\n`;
+
+      // Add refund information if applicable
+      const hasRefund = result.refundStatus && result.refundStatus !== 'none';
+      if (hasRefund && result.refundedAmount) {
+        const currency = result.originalPricing?.currency || 'INR';
+        const formattedAmount = formatPrice(result.refundedAmount);
+        const refundStatusLabel = result.refundStatus === 'full' ? 'Full' : 'Partial';
+        
+        cancellationMessage += 'Refund Information:\n';
+        cancellationMessage += `- Status: ${refundStatusLabel} refund\n`;
+        cancellationMessage += `- Amount: ${formattedAmount} ${currency}\n`;
+        cancellationMessage += '- The refund will be processed to your original payment method within 5-10 business days.';
+      } else {
+        cancellationMessage += 'No refund was processed for this cancellation.';
+      }
+
+      // Add admin message to ticket
+      try {
+        await addMessage({
+          ticketId: ticketDetails.ticketId,
+          content: cancellationMessage,
+        });
+      } catch (messageError) {
+        // Message addition failed, but cancellation succeeded
+        console.error('Failed to add message to ticket:', messageError);
+      }
+
+      // Show success message if everything worked
+      if (statusUpdateSuccess) {
+        toast.success('Reservation cancelled successfully and ticket marked as resolved');
+      }
+
+      // Close modal and refresh data
+      setShowCancelModal(false);
+      refetchMessages();
+      onRefetch();
+    } catch (error) {
+      toast.error(sanitizeErrorMessage(error));
+    }
+  };
+
   return (
     <div className="flex flex-col h-full min-h-0 bg-[var(--color-bg-card)] rounded-lg shadow-sm border border-[var(--color-border)]">
       {/* Header */}
@@ -235,7 +324,7 @@ export const AdminSupportTicketDetailView: React.FC<AdminSupportTicketDetailView
               Initial Issue
             </span>
           </div>
-          <div className="bg-[var(--color-bg-card)] rounded-lg p-4 border border-[var(--color-border)]">
+          <div className="bg-[var(--color-bg-card)] rounded-lg p-4 border border-[var(--color-border)] relative">
             <div className="flex items-center gap-2 mb-2">
               <span className="text-sm font-medium text-[var(--color-text-primary)]">
                 {isUserMessage(firstMessage.senderType, firstMessage.senderId)
@@ -251,6 +340,21 @@ export const AdminSupportTicketDetailView: React.FC<AdminSupportTicketDetailView
             <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap">
               {firstMessage.content}
             </p>
+            {canShowCancelButton && (
+              <div className="flex justify-end mt-3">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowCancelModal(true)}
+                  disabled={isCancelling}
+                  loading={isCancelling}
+                  loadingText="Processing..."
+                  className="text-xs"
+                >
+                  Approve Cancellation
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -379,6 +483,16 @@ export const AdminSupportTicketDetailView: React.FC<AdminSupportTicketDetailView
         isLoading={isUpdatingStatus}
         variant="info"
       />
+
+      {/* Cancel Reservation Modal */}
+      {canShowCancelButton && (
+        <CancelReservationModal
+          isOpen={showCancelModal}
+          onClose={() => setShowCancelModal(false)}
+          onCancel={handleApproveCancellation}
+          isLoading={isCancelling}
+        />
+      )}
     </div>
   );
 };

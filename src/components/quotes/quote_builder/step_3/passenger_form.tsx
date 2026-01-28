@@ -9,6 +9,7 @@ interface PassengerFormProps {
   onClose: () => void;
   mode: 'add' | 'edit';
   passenger?: PassengerDto;
+  existingPassengers?: PassengerDto[];
   onSave: (passenger: PassengerDto) => void;
 }
 
@@ -21,6 +22,7 @@ export const PassengerForm: React.FC<PassengerFormProps> = ({
   onClose,
   mode,
   passenger,
+  existingPassengers = [],
   onSave,
 }) => {
   const [fullName, setFullName] = useState('');
@@ -52,14 +54,37 @@ export const PassengerForm: React.FC<PassengerFormProps> = ({
   const validate = (): boolean => {
     const newErrors: typeof errors = {};
 
-    if (!fullName.trim()) {
+    // Validate full name
+    const trimmedName = fullName.trim();
+    if (!trimmedName) {
       newErrors.fullName = 'Full name is required';
+    } else {
+      // Check for duplicate names (case-insensitive)
+      // existingPassengers already excludes the current passenger when editing
+      const nameExists = existingPassengers.some((p) => {
+        return p.fullName.trim().toLowerCase() === trimmedName.toLowerCase();
+      });
+      
+      if (nameExists) {
+        newErrors.fullName = 'A passenger with this name already exists';
+      }
     }
 
-    if (!phoneNumber.trim()) {
+    // Validate phone number
+    const trimmedPhone = phoneNumber.trim();
+    if (!trimmedPhone) {
       newErrors.phoneNumber = 'Phone number is required';
+    } else {
+      // Check if phone number contains only digits
+      const phoneRegex = /^\d+$/;
+      if (!phoneRegex.test(trimmedPhone)) {
+        newErrors.phoneNumber = 'Phone number must contain only numbers';
+      } else if (trimmedPhone.length !== 10) {
+        newErrors.phoneNumber = 'Phone number must be exactly 10 digits';
+      }
     }
 
+    // Validate age
     if (!age.trim()) {
       newErrors.age = 'Age is required';
     } else {

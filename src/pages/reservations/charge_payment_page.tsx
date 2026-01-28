@@ -112,7 +112,7 @@ export const ChargePaymentPage: React.FC = () => {
             The charge you're looking for doesn't exist or has already been paid.
           </p>
           <button
-            onClick={() => navigate(`${ROUTES.reservations}/${reservationId}`)}
+            onClick={() => navigate(`${ROUTES.reservations}?reservationId=${reservationId}`)}
             className="mt-4 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors text-sm w-full sm:w-auto"
           >
             View Reservation
@@ -135,7 +135,7 @@ export const ChargePaymentPage: React.FC = () => {
             This charge has already been paid. No payment is required.
           </p>
           <button
-            onClick={() => navigate(`${ROUTES.reservations}/${reservationId}`)}
+            onClick={() => navigate(`${ROUTES.reservations}?reservationId=${reservationId}`)}
             className="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm w-full sm:w-auto"
           >
             View Reservation
@@ -146,7 +146,7 @@ export const ChargePaymentPage: React.FC = () => {
   }
 
   const handlePaymentSuccess = () => {
-    navigate(`${ROUTES.reservations}/${reservationId}?payment=success`);
+    navigate(`${ROUTES.reservations}?reservationId=${reservationId}&payment=success`);
   };
 
   const handlePaymentError = (error: string) => {
@@ -218,7 +218,7 @@ export const ChargePaymentPage: React.FC = () => {
       {/* Action Button */}
       <div className="mt-6">
         <button
-          onClick={() => navigate(`${ROUTES.reservations}/${reservationId}`)}
+          onClick={() => navigate(`${ROUTES.reservations}?reservationId=${reservationId}`)}
           className="w-full px-6 py-3 bg-[var(--color-bg-card)] border border-[var(--color-border)] text-[var(--color-text-primary)] rounded-lg hover:bg-[var(--color-bg-hover)] transition-colors text-base font-medium shadow-lg"
         >
           View Reservation Details
